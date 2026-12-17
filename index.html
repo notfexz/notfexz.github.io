@@ -296,6 +296,10 @@
   .vol label{color:var(--dim);font-size:11px}
   .vol input{width:80px}
 
+  /* scroll reveal */
+  .reveal{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease}
+  .reveal.in{opacity:1;transform:none}
+
   /* animated ASCII C logo */
   .hero-head{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
   .logo-c{
@@ -345,6 +349,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+    .reveal{opacity:1!important;transform:none!important}
   }
 </style>
 </head>
@@ -748,6 +753,36 @@ music    : <span class="c-acc">ON</span>  <span class="c-dim">(press play below)
   /* preload the first track metadata only */
   setTrack(0, false);
 
+  /* ---------- scroll reveal ---------- */
+  var REVEAL_SEL = ".label,.roles small,.roles li,.about-note,.term,.proj-head,.stats > div,.card,.more,.contact-ascii,#contact > p,.facts > div,.links a,footer > span";
+  var revealObs = window.IntersectionObserver ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in");
+        revealObs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }) : null;
+
+  function revealScan() {
+    if (reduce || !revealObs) return;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var items = document.querySelectorAll(REVEAL_SEL);
+    for (var n = 0; n < items.length; n++) {
+      var el = items[n];
+      if (el.getAttribute("data-rv")) continue;
+      el.setAttribute("data-rv", "1");
+      el.classList.add("reveal");
+      el.style.transitionDelay = ((n % 4) * 60) + "ms";
+      if (el.getBoundingClientRect().top < vh * 0.95) {
+        el.classList.add("in");
+      } else {
+        revealObs.observe(el);
+      }
+    }
+  }
+  revealScan();
+
   /* ---------- GitHub projects + stats ---------- */
   var projectsEl = document.getElementById("projects");
   var statsEl = document.getElementById("stats");
@@ -781,6 +816,7 @@ music    : <span class="c-acc">ON</span>  <span class="c-dim">(press play below)
         "</div>" +
       "</article>";
     }).join("");
+    revealScan();
   }
 
   function setStat(key, value) {
