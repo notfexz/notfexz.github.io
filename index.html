@@ -54,12 +54,26 @@
   html.ascii-cursor,html.ascii-cursor *{cursor:none!important}
   #asciiCursor{
     position:fixed;left:0;top:0;z-index:9999;pointer-events:none;opacity:0;
-    font-family:var(--mono);font-size:18px;line-height:1;font-weight:700;
-    color:var(--accent);text-shadow:0 0 10px rgba(255,106,28,.8);
+    font-family:var(--mono);font-size:27px;line-height:1;font-weight:700;
+    color:var(--accent);text-shadow:0 0 12px rgba(255,106,28,.85);
     transition:opacity .15s;
     will-change:transform;
   }
   #asciiCursor.down{color:var(--fg)}
+
+  /* ASCII cursor trail */
+  #cursorTrail{position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden}
+  .trail{
+    position:absolute;font-family:var(--mono);font-weight:700;line-height:1;
+    color:var(--accent);text-shadow:0 0 8px rgba(255,106,28,.7);
+    transform:translate(-50%,-50%);
+    animation:trailFade .55s ease-out forwards;
+    will-change:transform,opacity;
+  }
+  @keyframes trailFade{
+    from{opacity:.9;transform:translate(-50%,-50%) scale(1)}
+    to{opacity:0;transform:translate(-50%,-50%) translate(var(--dx,0px),var(--dy,0px)) scale(.5)}
+  }
 
   /* top bar */
   .bar{
@@ -488,6 +502,7 @@ music    : <span class="c-acc">ON</span>  <span class="c-dim">(press play below)
 
 <audio id="audio" preload="metadata"></audio>
 <div class="sweep" aria-hidden="true"></div>
+<div id="cursorTrail" aria-hidden="true"></div>
 <div id="asciiCursor" aria-hidden="true">+</div>
 
 <script>
@@ -523,12 +538,32 @@ music    : <span class="c-acc">ON</span>  <span class="c-dim">(press play below)
 
   /* ---------- custom ASCII cursor ---------- */
   var cur = document.getElementById("asciiCursor");
+  var trailLayer = document.getElementById("cursorTrail");
+  var TRAIL_CHARS = [".", "+", "*", "'", "`", "."];
+  var lastTrail = 0;
   var curOn = false;
+  function spawnTrail(x, y) {
+    if (!trailLayer || reduce) return;
+    var now = Date.now();
+    if (now - lastTrail < 34) return;
+    lastTrail = now;
+    var t = document.createElement("span");
+    t.className = "trail";
+    t.textContent = TRAIL_CHARS[(Math.random() * TRAIL_CHARS.length) | 0];
+    t.style.left = x + "px";
+    t.style.top = y + "px";
+    t.style.fontSize = (11 + ((Math.random() * 9) | 0)) + "px";
+    t.style.setProperty("--dx", ((Math.random() - 0.5) * 24).toFixed(1) + "px");
+    t.style.setProperty("--dy", ((Math.random() - 0.5) * 24).toFixed(1) + "px");
+    trailLayer.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 600);
+  }
   document.addEventListener("mousemove", function (e) {
     if (e.pointerType === "touch") return;
     if (!curOn) { document.documentElement.classList.add("ascii-cursor"); curOn = true; }
     cur.style.opacity = "1";
     cur.style.transform = "translate(" + e.clientX + "px," + e.clientY + "px) translate(-50%,-50%)";
+    spawnTrail(e.clientX, e.clientY);
     var over = e.target && e.target.closest ? e.target.closest("a,button,input,label,.card") : null;
     cur.textContent = over ? ">" : "+";
   });
